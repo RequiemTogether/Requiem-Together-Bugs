@@ -1,0 +1,55 @@
+name: Bug Report Status
+
+on:
+  issues:
+    types: [opened, labeled, unlabeled]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: bug-status-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  update-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Manage status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels"
+          current=$(gh api "$endpoint" --jq '.[].name')
+
+          case "$ACTION:$LABEL" in
+            labeled:Reported|labeled:Investigating|labeled:Fixed)
+              selected="$LABEL"
+              grep -Fxq "$selected" <<< "$current" || exit 0
+              ;;
+            *)
+              selected=""
+              for status in Fixed Investigating Reported; do
+                if grep -Fxq "$status" <<< "$current"; then
+                  selected="$status"
+                  break
+                fi
+              done
+
+              if [ -z "$selected" ]; then
+                selected="Reported"
+                gh api --method POST "$endpoint" \
+                  -f "labels[]=Reported"
+              fi
+              ;;
+          esac
+
+          for status in Reported Investigating Fixed; do
+            if [ "$status" != "$selected" ] &&
+               grep -Fxq "$status" <<< "$current"; then
+              gh api --method DELETE "$endpoint/$status"
+            fi
+          done
