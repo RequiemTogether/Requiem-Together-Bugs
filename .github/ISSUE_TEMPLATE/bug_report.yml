@@ -1,0 +1,29 @@
+name: Report a bug
+description: Report a problem with Requiem Together
+title: "[Bug]: "
+labels: ["Reported"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Mod version
+      placeholder: RT31
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or additional details
+      description: Do not include private information or credentials.
